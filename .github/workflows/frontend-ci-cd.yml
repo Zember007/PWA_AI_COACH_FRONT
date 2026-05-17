@@ -1,0 +1,46 @@
+# Только проверки (тесты, сборка). Деплой — на стороне Vercel.
+name: Frontend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Test & build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # В CI реальный API не нужен — только фиктивный URL для сборки Vite.
+      VITE_API_URL: http://localhost:4100
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Production build
+        run: pnpm build
+
+      - name: Tests
+        run: pnpm test
